@@ -5,25 +5,26 @@
       navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () { });
     });
   }
-  var deferred = null;
-  var btn = document.getElementById('installBtn');
   var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (standalone) return;
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
-    deferred = e;
-    if (btn && !standalone) btn.classList.add('on');
+    window.__installPrompt = e;
+    document.dispatchEvent(new CustomEvent('daftar-installable'));
   });
-  if (btn) {
-    btn.addEventListener('click', function () {
-      if (!deferred) return;
-      deferred.prompt();
-      deferred.userChoice.then(function (choice) {
-        if (choice && choice.outcome === 'accepted') btn.classList.remove('on');
-        deferred = null;
-      });
-    });
-  }
   window.addEventListener('appinstalled', function () {
-    if (btn) btn.classList.remove('on');
+    window.__installPrompt = null;
+    document.dispatchEvent(new CustomEvent('daftar-installable'));
+  });
+  document.addEventListener('daftar-install', function () {
+    var d = window.__installPrompt;
+    if (!d) return;
+    d.prompt();
+    d.userChoice.then(function (choice) {
+      if (choice && choice.outcome === 'accepted') {
+        window.__installPrompt = null;
+        document.dispatchEvent(new CustomEvent('daftar-installable'));
+      }
+    });
   });
 })();
