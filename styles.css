@@ -205,3 +205,7 @@ main{padding:14px 14px 8px;max-width:620px;margin:0 auto}
 .cards-preview .qr-name{font-size:10.5px}
 .cards-preview .qr-code{font-size:9.5px}
 .cards-preview .qr-foot{font-size:8px}
+.contact-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+.contact-row:first-child{border-top:0}
+.icbtn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 11px;font-size:12px;font-weight:700;color:var(--ink);text-decoration:none;white-space:nowrap}
+.icbtn.wa{background:#25d366;border-color:#25d366;color:#04301a}
