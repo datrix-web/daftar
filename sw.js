@@ -1,4 +1,4 @@
-var CACHE = 'daftar-v6';
+var CACHE = 'daftar-v7';
 var ASSETS = ['./', './index.html', './styles.css', './app.js', './data.js', './install.js', './vendor/qrcode.js', './vendor/jsqr.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
