@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var LS = 'daftar.db.v2';
+  var LS = 'daftar.db.v3';
   var DB = null;
   var state = {
     view: 'home', sessionTab: 'att', groupFilter: 'all', search: '',
@@ -160,6 +160,7 @@
     var avgAll = allAvg.length ? Math.round(allAvg.reduce(function (a, b) { return a + b; }, 0) / allAvg.length) : null;
 
     var h = '';
+    h += '<div class="demo-note">ⓘ دي نسخة تجريبية ببيانات طلاب وهمية للعرض — متسجلش فيها بيانات طلاب حقيقيين.</div>';
     if (window.__installPrompt) {
       h += '<div class="install-card"><div class="ic">⬇️</div>';
       h += '  <div style="flex:1"><b>ثبّت دفتر على الجهاز</b><span>أيقونة على الديسكتوب، يفتح لوحده من غير إنترنت</span></div>';
@@ -551,9 +552,10 @@
         ? 'اشتراكك منتظم لحد ' + arDate(s.paidUntil) + '.'
         : 'والاشتراك منتظم لحد ' + arDate(s.paidUntil) + ' (' + money(s.fee) + ' شهرياً).');
     }
-    lines.push(forStudent
-      ? 'أي حاجة محتاجها أنا موجود: ' + DB.settings.phone
-      : 'لو حابب نتكلم في أي حاجة أنا تحت أمرك: ' + DB.settings.phone);
+    var contactLine = isFakePhone(DB.settings.phone)
+      ? (forStudent ? 'أي حاجة محتاجها أنا موجود.' : 'لو حابب نتكلم في أي حاجة أنا تحت أمرك.')
+      : (forStudent ? 'أي حاجة محتاجها أنا موجود: ' + DB.settings.phone : 'لو حابب نتكلم في أي حاجة أنا تحت أمرك: ' + DB.settings.phone);
+    lines.push(contactLine);
     lines.push(forStudent ? 'بالتوفيق.' : 'شكراً لتعاونك.');
     return lines.join('\n');
   }
@@ -566,15 +568,28 @@
 
   var msgTarget = 'parent';
 
+  function isFakePhone(p) {
+    var d = String(p || '').replace(/\D/g, '');
+    if (!d || d.length < 10) return true;
+    return /^0?1(0{5}|1{5})/.test(d);
+  }
+
   function contactRow(label, phone, target, s) {
     var digits = String(phone || '').replace(/\D/g, '');
+    var isDemo = isFakePhone(phone);
     var h = '<div class="contact-row">';
     h += '  <div style="flex:1;min-width:0"><div class="mini">' + esc(label) + '</div>';
-    h += digits
-      ? '<b dir="ltr" style="font-size:14px">' + esc(phone) + '</b>'
-      : '<b class="mini" style="color:var(--muted)">مش مسجل — اضغط تعديل البيانات</b>';
+    if (!digits) {
+      h += '<b class="mini" style="color:var(--muted)">مش مسجل — اضغط تعديل البيانات</b>';
+    } else if (isDemo) {
+      h += '<b dir="ltr" style="font-size:14px;color:var(--muted)">' + esc(phone) + '</b>';
+    } else {
+      h += '<b dir="ltr" style="font-size:14px">' + esc(phone) + '</b>';
+    }
     h += '  </div>';
-    if (digits) {
+    if (isDemo) {
+      h += '  <span class="chip mute">رقم تجريبي</span>';
+    } else if (digits) {
       h += '  <a class="icbtn" href="tel:' + digits + '" title="اتصال">📞</a>';
       h += '  <a class="icbtn wa" href="' + waLink(phone, parentMessage(s, target)) + '" target="_blank" rel="noopener" title="واتساب">واتساب</a>';
     }
@@ -645,9 +660,17 @@
     h += '</div>';
     h += '<div class="msgbox" id="msgBox">' + esc(msg) + '</div>';
     h += '<div style="display:flex;gap:8px;margin-top:10px">';
-    h += '  <button class="btn primary" id="copyMsg" data-action="copy-msg" data-id="' + s.id + '" data-target="' + msgTarget + '" style="flex:1">📋 نسخ</button>';
-    h += '  <a class="btn wa" id="waMsg" href="' + waLink(msgTarget === 'student' ? s.studentPhone : s.phone, msg) + '" target="_blank" rel="noopener" style="flex:1;text-decoration:none">واتساب ' + (msgTarget === 'student' ? 'الطالب' : 'ولي الأمر') + '</a>';
+    h += '  <button class="btn primary" id="copyMsg" data-action="copy-msg" data-id="' + s.id + '" data-target="' + msgTarget + '" style="flex:1">📋 نسخ الرسالة</button>';
+    var demoRecord = isFakePhone(s.phone) && isFakePhone(s.studentPhone);
+    if (demoRecord) {
+      h += '  <button class="btn ghost" disabled style="flex:1;opacity:.6">واتساب ' + (msgTarget === 'student' ? 'الطالب' : 'ولي الأمر') + '</button>';
+    } else {
+      h += '  <a class="btn wa" id="waMsg" href="' + waLink(msgTarget === 'student' ? s.studentPhone : s.phone, msg) + '" target="_blank" rel="noopener" style="flex:1;text-decoration:none">واتساب ' + (msgTarget === 'student' ? 'الطالب' : 'ولي الأمر') + '</a>';
+    }
     h += '</div>';
+    if (demoRecord) {
+      h += '<p class="mini" style="margin-top:8px">ده طالب ببيانات تجريبية: الرسالة جاهزة وتقدر تنسخها، لكن أزرار الاتصال والواتساب بتتفتح لما تحط رقم حقيقي من «تعديل البيانات».</p>';
+    }
     h += '<button class="btn ghost block" data-action="close-sheet" style="margin-top:10px">إغلاق</button>';
     openSheet(h);
   }
@@ -769,6 +792,8 @@
     h += '<input type="file" id="restoreFile" accept="application/json,.json" style="display:none">';
     h += '<p class="mini" style="margin-top:8px">النسخة بتنزل على الكمبيوتر كملف واحد، والاستعادة بترجع كل البيانات زي ما كانت.</p>';
     h += '<button class="btn ghost block" data-action="reset-data" style="margin-top:10px;color:var(--red)">إعادة تعيين البيانات التجريبية</button>';
+    h += '<div class="section-title"><h2>عن النسخة</h2></div>';
+    h += '<p class="mini">دي نسخة تجريبية ببيانات وهمية عشان تشوف البرنامج شغال. متسجلش فيها بيانات طلاب حقيقيين — النسخة اللي بتتركب عندك بتاخد أرقامك وأرقام الطلاب وتشتغل أزرار الاتصال والواتساب عادي.</p>';
     h += '<div class="section-title"><h2>تثبيت البرنامج على الكمبيوتر</h2></div>';
     h += '<p class="mini">افتح الرابط من Edge أو Chrome، واضغط أيقونة التثبيت في شريط العنوان (أو من القائمة: تطبيقات ← تثبيت هذا الموقع). هتلاقي أيقونة «دفتر» على الديسكتوب، والبرنامج بيفتح في نافذة لوحده ويشتغل من غير إنترنت، والبيانات محفوظة على الجهاز.</p>';
     h += '<p class="mini" style="text-align:center;margin-top:14px">دفتر · نظام متابعة الطلاب من Datrix</p>';
@@ -1114,6 +1139,7 @@
         parentName: document.getElementById('stParent').value.trim() || 'ولي أمر ' + name.split(' ')[0],
         phone: document.getElementById('stPhone').value.trim() || '01000000000',
         studentPhone: (document.getElementById('stStudentPhone') || {}).value ? document.getElementById('stStudentPhone').value.trim() : '',
+        demo: false,
         joined: todayISO(), fee: fee, paidUntil: addMonths(todayISO(), 1), ability: 0.7, note: ''
       });
       save(); closeSheet(); render(); toast('تم إضافة ' + name); return;
