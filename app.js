@@ -507,7 +507,8 @@
     return h;
   }
 
-  function parentMessage(s) {
+  function parentMessage(s, target) {
+    var forStudent = target === 'student';
     var ym = monthOf(todayISO());
     var abs = absencesInMonth(s.id, ym);
     var total = sessionsInMonth(s.groupId, ym).length;
@@ -515,17 +516,45 @@
     var last = ex.length ? ex[ex.length - 1] : null;
     var avg = avgPct(s.id);
     var st = subStatus(s);
+    var first = s.name.split(' ')[0];
     var lines = [];
-    lines.push('حضرتك ' + s.parentName + '، تحية طيبة.');
-    lines.push('معاك ' + DB.settings.teacherName + '، مدرس ' + DB.settings.subject + ' لـ ' + s.name + '.');
-    if (abs === 0) lines.push('أحب أطمنك إن ' + s.name.split(' ')[0] + ' حضر كل حصص الشهر (' + total + ' حصة) والالتزام ممتاز.');
-    else lines.push('حبيت أبلغك إن ' + s.name.split(' ')[0] + ' غاب ' + abs + ' حصة من أصل ' + total + ' حصص الشهر ده، وده بيأثر على مستواه.');
-    if (last) lines.push('في ' + last.exam.title + ' جاب ' + last.score + ' من ' + last.exam.max + ' (' + Math.round(last.score / last.exam.max * 100) + '%)' + (avg !== null ? '، ومتوسطه العام ' + avg + '%' : '') + '.');
-    if (st.key === 'late') lines.push('بالنسبة للاشتراك، المدفوع لحد ' + arDate(s.paidUntil) + ' وفاضل ' + money(s.fee) + '. لو يناسب حضرتك تجدده في أقرب وقت.');
-    else if (st.key === 'due') lines.push('وتذكير بسيط إن الاشتراك بيخلص ' + arDate(s.paidUntil) + ' (' + money(s.fee) + ').');
-    else lines.push('والاشتراك منتظم لحد ' + arDate(s.paidUntil) + ' (' + money(s.fee) + ' شهرياً).');
-    lines.push('لو حابب نتكلم في أي حاجة أنا تحت أمرك: ' + DB.settings.phone);
-    lines.push('شكراً لتعاونك.');
+    if (forStudent) {
+      lines.push('إزيك يا ' + first + '، معاك ' + DB.settings.teacherName + '، مدرس ' + DB.settings.subject + '.');
+    } else {
+      lines.push('حضرتك ' + s.parentName + '، تحية طيبة.');
+      lines.push('معاك ' + DB.settings.teacherName + '، مدرس ' + DB.settings.subject + ' لـ ' + s.name + '.');
+    }
+    if (abs === 0) {
+      lines.push(forStudent
+        ? 'حضرت كل حصص الشهر (' + total + ' حصة) وده ممتاز، كمّل كده.'
+        : 'أحب أطمنك إن ' + first + ' حضر كل حصص الشهر (' + total + ' حصة) والالتزام ممتاز.');
+    } else {
+      lines.push(forStudent
+        ? 'غبت ' + abs + ' حصة من أصل ' + total + ' حصص الشهر ده، محتاج تتعوض قبل الامتحان.'
+        : 'حبيت أبلغك إن ' + first + ' غاب ' + abs + ' حصة من أصل ' + total + ' حصص الشهر ده، وده بيأثر على مستواه.');
+    }
+    if (last) {
+      lines.push(forStudent
+        ? 'في ' + last.exam.title + ' جبت ' + last.score + ' من ' + last.exam.max + ' (' + Math.round(last.score / last.exam.max * 100) + '%)' + (avg !== null ? '، ومتوسطك ' + avg + '%' : '') + '.'
+        : 'في ' + last.exam.title + ' جاب ' + last.score + ' من ' + last.exam.max + ' (' + Math.round(last.score / last.exam.max * 100) + '%)' + (avg !== null ? '، ومتوسطه العام ' + avg + '%' : '') + '.');
+    }
+    if (st.key === 'late') {
+      lines.push(forStudent
+        ? 'الاشتراك متأخر من ' + arDate(s.paidUntil) + '، فاضل ' + money(s.fee) + '. قول لأهلك يجددوه.'
+        : 'بالنسبة للاشتراك، المدفوع لحد ' + arDate(s.paidUntil) + ' وفاضل ' + money(s.fee) + '. لو يناسب حضرتك تجدده في أقرب وقت.');
+    } else if (st.key === 'due') {
+      lines.push(forStudent
+        ? 'فاكرك إن الاشتراك بيخلص ' + arDate(s.paidUntil) + ' (' + money(s.fee) + ').'
+        : 'وتذكير بسيط إن الاشتراك بيخلص ' + arDate(s.paidUntil) + ' (' + money(s.fee) + ').');
+    } else {
+      lines.push(forStudent
+        ? 'اشتراكك منتظم لحد ' + arDate(s.paidUntil) + '.'
+        : 'والاشتراك منتظم لحد ' + arDate(s.paidUntil) + ' (' + money(s.fee) + ' شهرياً).');
+    }
+    lines.push(forStudent
+      ? 'أي حاجة محتاجها أنا موجود: ' + DB.settings.phone
+      : 'لو حابب نتكلم في أي حاجة أنا تحت أمرك: ' + DB.settings.phone);
+    lines.push(forStudent ? 'بالتوفيق.' : 'شكراً لتعاونك.');
     return lines.join('\n');
   }
 
@@ -535,9 +564,28 @@
     return 'https://wa.me/' + digits + '?text=' + encodeURIComponent(text);
   }
 
+  var msgTarget = 'parent';
+
+  function contactRow(label, phone, target, s) {
+    var digits = String(phone || '').replace(/\D/g, '');
+    var h = '<div class="contact-row">';
+    h += '  <div style="flex:1;min-width:0"><div class="mini">' + esc(label) + '</div>';
+    h += digits
+      ? '<b dir="ltr" style="font-size:14px">' + esc(phone) + '</b>'
+      : '<b class="mini" style="color:var(--muted)">مش مسجل — اضغط تعديل البيانات</b>';
+    h += '  </div>';
+    if (digits) {
+      h += '  <a class="icbtn" href="tel:' + digits + '" title="اتصال">📞</a>';
+      h += '  <a class="icbtn wa" href="' + waLink(phone, parentMessage(s, target)) + '" target="_blank" rel="noopener" title="واتساب">واتساب</a>';
+    }
+    h += '</div>';
+    return h;
+  }
+
   function sheetStudent(id) {
     var s = studentOf(id);
     if (!s) return;
+    msgTarget = 'parent';
     var g = groupOf(s.groupId);
     var st = subStatus(s);
     var ym = monthOf(todayISO());
@@ -546,7 +594,7 @@
     var avg = avgPct(s.id);
     var lv = levelOf(avg);
     var paidTotal = DB.payments.filter(function (p) { return p.studentId === s.id; }).reduce(function (a, p) { return a + Number(p.amount || 0); }, 0);
-    var msg = parentMessage(s);
+    var msg = parentMessage(s, msgTarget);
 
     var h = '';
     h += '<div class="grab"></div>';
@@ -557,14 +605,15 @@
     h += '  <span class="chip ' + st.cls + '">' + esc(st.label) + '</span>';
     h += '</div>';
 
-    h += '<div style="display:flex;gap:7px;margin-bottom:14px">';
+    h += '<div style="display:flex;gap:7px;margin-bottom:12px">';
     h += '  <button class="btn primary sm" data-action="pay" data-id="' + s.id + '" style="flex:1">💳 تسجيل دفعة</button>';
-    h += '  <a class="btn wa sm" href="' + waLink(s.phone, msg) + '" target="_blank" rel="noopener" style="flex:1;text-decoration:none">واتساب ولي الأمر</a>';
+    h += '  <button class="btn ghost sm" data-action="edit-student" data-id="' + s.id + '" style="flex:1">✏️ تعديل البيانات</button>';
     h += '</div>';
 
     h += '<div class="card pad" style="margin-bottom:10px">';
     h += '  <div class="kv"><span>ولي الأمر</span><b>' + esc(s.parentName) + '</b></div>';
-    h += '  <div class="kv"><span>تليفون</span><b dir="ltr">' + esc(s.phone) + '</b></div>';
+    h += contactRow('تليفون ولي الأمر', s.phone, 'parent', s);
+    h += contactRow('واتساب الطالب', s.studentPhone, 'student', s);
     h += '  <div class="kv"><span>الاشتراك</span><b>' + money(s.fee) + ' / شهر</b></div>';
     h += '  <div class="kv"><span>مدفوع حتى</span><b>' + arDate(s.paidUntil) + '</b></div>';
     h += '  <div class="kv"><span>إجمالي المدفوع</span><b>' + money(paidTotal) + '</b></div>';
@@ -589,13 +638,53 @@
     });
     h += '</div>';
 
-    h += '<div class="section-title"><h2>رسالة ولي الأمر</h2><span class="mini">جاهزة من بيانات ' + esc(s.name.split(' ')[0]) + '</span></div>';
+    h += '<div class="section-title"><h2>رسالة</h2><span class="mini">جاهزة من بيانات ' + esc(s.name.split(' ')[0]) + '</span></div>';
+    h += '<div class="seg" style="margin-bottom:8px">';
+    h += '  <button data-action="msg-target" data-id="' + s.id + '" data-target="parent" class="' + (msgTarget === 'parent' ? 'on' : '') + '">لولي الأمر</button>';
+    h += '  <button data-action="msg-target" data-id="' + s.id + '" data-target="student" class="' + (msgTarget === 'student' ? 'on' : '') + '">للطالب</button>';
+    h += '</div>';
     h += '<div class="msgbox" id="msgBox">' + esc(msg) + '</div>';
     h += '<div style="display:flex;gap:8px;margin-top:10px">';
-    h += '  <button class="btn primary" data-action="copy-msg" data-id="' + s.id + '" style="flex:1">📋 نسخ الرسالة</button>';
-    h += '  <a class="btn wa" href="' + waLink(s.phone, msg) + '" target="_blank" rel="noopener" style="flex:1;text-decoration:none">إرسال واتساب</a>';
+    h += '  <button class="btn primary" id="copyMsg" data-action="copy-msg" data-id="' + s.id + '" data-target="' + msgTarget + '" style="flex:1">📋 نسخ</button>';
+    h += '  <a class="btn wa" id="waMsg" href="' + waLink(msgTarget === 'student' ? s.studentPhone : s.phone, msg) + '" target="_blank" rel="noopener" style="flex:1;text-decoration:none">واتساب ' + (msgTarget === 'student' ? 'الطالب' : 'ولي الأمر') + '</a>';
     h += '</div>';
     h += '<button class="btn ghost block" data-action="close-sheet" style="margin-top:10px">إغلاق</button>';
+    openSheet(h);
+  }
+
+  function updateMsgTarget(id, target) {
+    msgTarget = target;
+    var s = studentOf(id);
+    var txt = parentMessage(s, target);
+    var box = document.getElementById('msgBox');
+    if (box) box.textContent = txt;
+    var wa = document.getElementById('waMsg');
+    if (wa) {
+      wa.href = waLink(target === 'student' ? s.studentPhone : s.phone, txt);
+      wa.textContent = 'واتساب ' + (target === 'student' ? 'الطالب' : 'ولي الأمر');
+    }
+    var cp = document.getElementById('copyMsg');
+    if (cp) cp.setAttribute('data-target', target);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-action="msg-target"]'), function (b) {
+      b.classList.toggle('on', b.getAttribute('data-target') === target);
+    });
+  }
+
+  function sheetEditStudent(id) {
+    var s = studentOf(id);
+    var h = '';
+    h += '<div class="grab"></div>';
+    h += '<h3>تعديل بيانات — ' + esc(s.name) + '</h3>';
+    h += '<div class="field"><label>اسم الطالب</label><input type="text" id="edName" value="' + esc(s.name) + '"></div>';
+    h += '<div class="field"><label>المجموعة</label><select id="edGroup">';
+    DB.groups.forEach(function (g) { h += '<option value="' + g.id + '"' + (g.id === s.groupId ? ' selected' : '') + '>' + esc(groupLabel(g)) + '</option>'; });
+    h += '</select></div>';
+    h += '<div class="field"><label>ولي الأمر</label><input type="text" id="edParent" value="' + esc(s.parentName) + '"></div>';
+    h += '<div class="field"><label>تليفون ولي الأمر</label><input type="tel" id="edPhone" value="' + esc(s.phone) + '" dir="ltr" placeholder="01xxxxxxxxx"></div>';
+    h += '<div class="field"><label>واتساب الطالب</label><input type="tel" id="edStudentPhone" value="' + esc(s.studentPhone || '') + '" dir="ltr" placeholder="01xxxxxxxxx"></div>';
+    h += '<div class="field"><label>الاشتراك الشهري (ج.م)</label><input type="number" id="edFee" value="' + s.fee + '"></div>';
+    h += '<button class="btn primary block" data-action="save-student-edit" data-id="' + s.id + '">حفظ التعديلات</button>';
+    h += '<button class="btn ghost block" data-action="open-student" data-id="' + s.id + '" style="margin-top:8px">إلغاء</button>';
     openSheet(h);
   }
 
@@ -640,6 +729,7 @@
     h += '</select></div>';
     h += '<div class="field"><label>ولي الأمر</label><input type="text" id="stParent" placeholder="اسم ولي الأمر"></div>';
     h += '<div class="field"><label>تليفون ولي الأمر</label><input type="tel" id="stPhone" placeholder="01xxxxxxxxx" dir="ltr"></div>';
+    h += '<div class="field"><label>واتساب الطالب</label><input type="tel" id="stStudentPhone" placeholder="01xxxxxxxxx" dir="ltr"></div>';
     h += '<div class="field"><label>الاشتراك الشهري (ج.م)</label><input type="number" id="stFee" value="' + DB.groups[0].fee + '"></div>';
     h += '<button class="btn primary block" data-action="save-student">حفظ الطالب</button>';
     h += '<button class="btn ghost block" data-action="close-sheet" style="margin-top:8px">إلغاء</button>';
@@ -1023,6 +1113,7 @@
         id: uid('s'), name: name, code: code, groupId: gid, grade: g3.name,
         parentName: document.getElementById('stParent').value.trim() || 'ولي أمر ' + name.split(' ')[0],
         phone: document.getElementById('stPhone').value.trim() || '01000000000',
+        studentPhone: (document.getElementById('stStudentPhone') || {}).value ? document.getElementById('stStudentPhone').value.trim() : '',
         joined: todayISO(), fee: fee, paidUntil: addMonths(todayISO(), 1), ability: 0.7, note: ''
       });
       save(); closeSheet(); render(); toast('تم إضافة ' + name); return;
@@ -1040,7 +1131,21 @@
       state.attGroup = eg; state.examId = nid; state.sessionTab = 'grades';
       save(); closeSheet(); render(); toast('تم إضافة الامتحان'); return;
     }
-    if (a === 'copy-msg') { copyText(parentMessage(studentOf(id))); return; }
+    if (a === 'copy-msg') { copyText(parentMessage(studentOf(id), el.getAttribute('data-target') || 'parent')); return; }
+    if (a === 'msg-target') { updateMsgTarget(id, el.getAttribute('data-target')); return; }
+    if (a === 'edit-student') { sheetEditStudent(id); return; }
+    if (a === 'save-student-edit') {
+      var es = studentOf(id);
+      es.name = document.getElementById('edName').value.trim() || es.name;
+      es.groupId = document.getElementById('edGroup').value;
+      es.grade = groupOf(es.groupId).name;
+      es.parentName = document.getElementById('edParent').value.trim() || es.parentName;
+      es.phone = document.getElementById('edPhone').value.trim();
+      es.studentPhone = document.getElementById('edStudentPhone').value.trim();
+      es.fee = Number(document.getElementById('edFee').value || es.fee);
+      save(); closeSheet(); render(); toast('تم حفظ بيانات ' + es.name);
+      return;
+    }
     if (a === 'close-sheet') { closeSheet(); return; }
     if (a === 'open-settings') { sheetSettings(); return; }
     if (a === 'save-settings') {
@@ -1143,7 +1248,10 @@
       var raw = localStorage.getItem(LS);
       if (raw) {
         var d = JSON.parse(raw);
-        if (d && d.students && d.students.length) return d;
+        if (d && d.students && d.students.length) {
+          d.students.forEach(function (st) { if (typeof st.studentPhone !== 'string') st.studentPhone = ''; });
+          return d;
+        }
       }
     } catch (e) { }
     var seed = window.SEED.build();
