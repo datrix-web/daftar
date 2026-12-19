@@ -84,8 +84,9 @@ window.SEED = (function () {
       groupId: r[1],
       grade: g.name,
       parentName: 'أ. ' + parts.slice(1).join(' '),
-      phone: '010' + ri(1, 9) + String(ri(1000000, 9999999)),
-      studentPhone: '01' + ri(0, 2) + String(ri(10000000, 99999999)),
+      phone: '0100 000 ' + String(1000 + i),
+      studentPhone: '0111 111 ' + String(1000 + i),
+      demo: true,
       joined: monthsPaid[0] + '-01',
       fee: g.fee,
       paidUntil: addDays(lastDayOfMonth(ym), 5),
@@ -155,7 +156,7 @@ window.SEED = (function () {
         settings: {
           teacherName: 'أ. أحمد سالم',
           subject: 'الرياضيات',
-          phone: '0100 123 4567',
+          phone: '0100 000 0000',
           center: 'سنتر النخبة — كفر الدوار'
         },
         groups: groups,
