@@ -679,6 +679,8 @@
     h += '<input type="file" id="restoreFile" accept="application/json,.json" style="display:none">';
     h += '<p class="mini" style="margin-top:8px">النسخة بتنزل على الكمبيوتر كملف واحد، والاستعادة بترجع كل البيانات زي ما كانت.</p>';
     h += '<button class="btn ghost block" data-action="reset-data" style="margin-top:10px;color:var(--red)">إعادة تعيين البيانات التجريبية</button>';
+    h += '<div class="section-title"><h2>تثبيت البرنامج على الكمبيوتر</h2></div>';
+    h += '<p class="mini">افتح الرابط من Edge أو Chrome، واضغط أيقونة التثبيت في شريط العنوان (أو من القائمة: تطبيقات ← تثبيت هذا الموقع). هتلاقي أيقونة «دفتر» على الديسكتوب، والبرنامج بيفتح في نافذة لوحده ويشتغل من غير إنترنت، والبيانات محفوظة على الجهاز.</p>';
     h += '<p class="mini" style="text-align:center;margin-top:14px">دفتر · نظام متابعة الطلاب من Datrix</p>';
     openSheet(h);
   }
@@ -901,12 +903,14 @@
     startScanner();
   }
 
-  function cardsPage(groupId) {
+  function cardsHead(groupId) {
     var g = groupOf(groupId);
+    return '<div class="print-head">كروت حضور — ' + esc(groupLabel(g)) + ' · ' + esc(DB.settings.teacherName) + ' · ' + esc(DB.settings.subject) + '</div>';
+  }
+
+  function cardsGrid(groupId) {
     var list = groupStudents(groupId);
-    var h = '<div class="print-page">';
-    h += '<div class="print-head">كروت حضور — ' + esc(groupLabel(g)) + ' · ' + esc(DB.settings.teacherName) + ' · ' + esc(DB.settings.subject) + '</div>';
-    h += '<div class="cards-grid">';
+    var h = '';
     list.forEach(function (s) {
       h += '<div class="qr-card">';
       h += '  <div class="qr-box">' + qrSvg(s.code) + '</div>';
@@ -915,8 +919,11 @@
       h += '  <div class="qr-foot">دفتر · Datrix</div>';
       h += '</div>';
     });
-    h += '</div></div>';
     return h;
+  }
+
+  function cardsPage(groupId) {
+    return '<div class="print-page">' + cardsHead(groupId) + '<div class="cards-grid">' + cardsGrid(groupId) + '</div></div>';
   }
 
   function sheetPrintCards() {
@@ -930,7 +937,9 @@
     h += '<button data-action="print-pick" data-group="all" class="' + (state.printGroup === 'all' ? 'on' : '') + '">كل المجموعات</button>';
     h += '</div>';
     h += '<div class="mini" style="margin-bottom:8px">' + (state.printGroup === 'all' ? 'كل مجموعة هتطلع في صفحة لوحدها' : 'المجموعة في صفحة واحدة') + '</div>';
-    h += '<div class="cards-preview">' + cardsPage(state.printGroup === 'all' ? DB.groups[0].id : state.printGroup).replace('<div class="print-page">', '').replace(/<\/div>$/, '') + '</div>';
+    var pvGroup = state.printGroup === 'all' ? DB.groups[0].id : state.printGroup;
+    h += '<div class="mini" style="font-weight:700;color:var(--ink);margin-bottom:6px">' + esc(groupLabel(groupOf(pvGroup))) + (state.printGroup === 'all' ? ' (معاينة أول مجموعة)' : '') + '</div>';
+    h += '<div class="cards-preview">' + cardsGrid(pvGroup) + '</div>';
     h += '<button class="btn primary block" data-action="do-print">🖨 طباعة الآن</button>';
     h += '<p class="mini" style="margin-top:8px">اطبع الكروت، قصّها، وادّي كل طالب كارته. الكارت اللي بيتلغي بيتطبع تاني من هنا.</p>';
     openSheet(h);
