@@ -160,6 +160,12 @@
     var avgAll = allAvg.length ? Math.round(allAvg.reduce(function (a, b) { return a + b; }, 0) / allAvg.length) : null;
 
     var h = '';
+    if (window.__installPrompt) {
+      h += '<div class="install-card"><div class="ic">⬇️</div>';
+      h += '  <div style="flex:1"><b>ثبّت دفتر على الجهاز</b><span>أيقونة على الديسكتوب، يفتح لوحده من غير إنترنت</span></div>';
+      h += '  <button class="btn primary sm" data-action="do-install">تثبيت</button>';
+      h += '</div>';
+    }
     h += '<section class="hero">';
     h += '  <div class="row"><div><h1>' + esc(DB.settings.teacherName) + '</h1><p>' + esc(DB.settings.subject) + ' · ' + esc(DB.settings.center) + '</p></div>';
     h += '    <span class="pill">' + arFull(today) + '</span></div>';
@@ -321,7 +327,7 @@
       h += '<div class="att-row">';
       h += '  <div class="avatar" style="width:34px;height:34px;font-size:12.5px">' + esc(initials(s.name)) + '</div>';
       h += '  <div class="grow" style="flex:1;min-width:0"><div class="name" style="font-weight:600;font-size:13.5px">' + esc(s.name) + '</div>';
-      h += '    <div class="mini">' + esc(s.code) + (abs ? ' · غياب ' + abs + ' الشهر ده' : ' · بدون غياب') + '</div></div>';
+      h += '    <div class="mini">' + esc(s.code) + (abs ? ' · غياب ' + abs + (abs === 1 ? ' حصة' : ' حصص') + ' الشهر ده' : ' · بدون غياب') + '</div></div>';
       h += '  <div class="att-btns">';
       h += '    <button data-action="att" data-id="' + s.id + '" data-status="present" data-date="' + date + '" class="' + (v === 'present' ? 'on p' : '') + '" title="حاضر">✓</button>';
       h += '    <button data-action="att" data-id="' + s.id + '" data-status="absent" data-date="' + date + '" class="' + (v === 'absent' ? 'on a' : '') + '" title="غايب">✕</button>';
@@ -812,6 +818,7 @@
     return { ok: true, student: s.name, code: code };
   }
   window.addEventListener('daftar-scan', function (e) { handleScanCode(e.detail && e.detail.code); });
+  document.addEventListener('daftar-installable', function () { if (state.view === 'home') render(); });
 
   function stopScanner() {
     if (scanTimer) { clearTimeout(scanTimer); scanTimer = null; }
@@ -923,6 +930,7 @@
     h += '<button data-action="print-pick" data-group="all" class="' + (state.printGroup === 'all' ? 'on' : '') + '">كل المجموعات</button>';
     h += '</div>';
     h += '<div class="mini" style="margin-bottom:8px">' + (state.printGroup === 'all' ? 'كل مجموعة هتطلع في صفحة لوحدها' : 'المجموعة في صفحة واحدة') + '</div>';
+    h += '<div class="cards-preview">' + cardsPage(state.printGroup === 'all' ? DB.groups[0].id : state.printGroup).replace('<div class="print-page">', '').replace(/<\/div>$/, '') + '</div>';
     h += '<button class="btn primary block" data-action="do-print">🖨 طباعة الآن</button>';
     h += '<p class="mini" style="margin-top:8px">اطبع الكروت، قصّها، وادّي كل طالب كارته. الكارت اللي بيتلغي بيتطبع تاني من هنا.</p>';
     openSheet(h);
@@ -1038,6 +1046,7 @@
       state = { view: 'home', sessionTab: 'att', groupFilter: 'all', search: '', attGroup: null, attDate: null, examId: null, payFilter: 'all', reportMonth: null };
       initDefaults(); render(); toast('تم استرجاع البيانات التجريبية'); return;
     }
+    if (a === 'do-install') { document.dispatchEvent(new CustomEvent('daftar-install')); return; }
     if (a === 'open-scanner') { sheetScanner(); return; }
     if (a === 'close-scanner') { stopScanner(); closeSheet(); return; }
     if (a === 'manual-scan') {
