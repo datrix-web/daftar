@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var LS = 'daftar.db.v1';
+  var LS = 'daftar.db.v2';
   var DB = null;
   var state = {
     view: 'home', sessionTab: 'att', groupFilter: 'all', search: '',
